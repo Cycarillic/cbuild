@@ -30,6 +30,7 @@ int main()
 
   Compiler c;
   const char *name = malloc(sizeof(char *));
+  name = "gcc";
 
   cbuildSetCompiler(&c, name, 3);
 
