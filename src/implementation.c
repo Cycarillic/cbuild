@@ -14,33 +14,23 @@ Expected output: Hello World, and a warning;
 
 int main()
 {
+  Build b;
+
   Flags f;
-  f.num = 2;
-  const char **flags = malloc(sizeof(char *) * f.num);  
-  flags[0] = "-Wall";
-  flags[1] = "-Wextra";
-  cbuildFlags(&f, flags, f.num);
-  
+  cbuildInitFlags(&f);
+  b.f = &f;
+  cbuildAddFlags(&b, "-Wall");
 
   Sources s;
-  int nSources = 1;
-  const char **sources = malloc(sizeof(char *) * nSources);
-  sources[0] = "test/main.c";
-  cbuildSources(&s, sources, nSources);
+  cbuildInitSources(&s); 
+  b.s = &s;
+  cbuildAddSource(&b, "test/main.c");
 
   Compiler c;
-  const char *name = malloc(sizeof(char *));
-  name = "gcc";
+  c.name = NULL;
+  b.c = &c;
+  cbuildSetCompiler(&b, "gcc"); 
 
-  cbuildSetCompiler(&c, name, 3);
-
-
-  Build b = cbuildCreateBuildDef(c,s,f);
-  
-
-  int err = Compile(&b);
-  printf("Exit code = [%d] \n", err);
-  cbuildLog(LOG_INFO ,"Hello");
-
+  Compile(&b);
   return 0;
 } 

@@ -10,6 +10,11 @@
  */
 
 
+/*
+ *
+ * WARNING THIS VERSION SHOULD NOT BE USED. THERE ARE A COUPLE OF MEMORY RELATED THINGS TO BE FIXED!!
+ * */
+
 
 #ifndef CBUILD_H
 #define CBUILD_H
@@ -28,14 +33,16 @@
 
 typedef struct 
 {
-  const char **flags;
-  int num;
+  char **flags;
+  int numFlags;
+  size_t sizeArr;
 }Flags;
 
 typedef struct 
 {
-  const char **sources;
-  int num;
+  char **sources;
+  int numSources;
+  size_t sizeArr;
 }Sources;
 
 typedef struct 
@@ -62,7 +69,48 @@ typedef enum
 
 #ifdef CBUILD_IMPLEMENTATION
 
+/*  Function for logging things to the terminal, *USE AFTER BUILDING!*
+ *  See CBUILD_LOGTYPES [line ] for seeing the different logtypes 
+ *  
+ */
+void cbuildLog(CBUILD_LOGTYPES type, const char *str)
+{
+  switch (type)
+  {
+    case LOG_INFO:
+      printf("[%sLOG%s]: %s\n",GREEN, WHITE, str);
+      break;
+    case LOG_IMPORTANT:
+      printf("[%sLOG%s]: %s\n",RED ,WHITE ,str);
+      break;
+  }
+}
+
+
 /* Create flag definitions */
+/*
+* Add flags to the build object; Uses dynamic allocation.
+*/
+/* Create build definition */
+Build cbuildCreateBuildDef(Compiler c, Sources s, Flags f)
+{
+  Build b;
+  b.c = &c;
+  b.s = &s;
+  b.f = &f;
+  return b;
+}
+
+int cbuildInitFlags(Flags *f)
+{
+  if(!f) return -1;
+  f->flags = NULL;
+  f->sizeArr = 0;
+  f->numFlags = 0;
+  return 0;
+}
+
+//LEGACY FUNCTION: This function can be used to manually set the flags
 Flags *cbuildFlags(Flags *f, const char **srcFlags, int num)
 {
   f->flags = malloc(sizeof(char *) * num);
@@ -82,15 +130,43 @@ Flags *cbuildFlags(Flags *f, const char **srcFlags, int num)
  return f;
 }
 
+int cbuildAddFlags(Build *b, const char *str)
+{
+  if(b->f->numFlags >= b->f->sizeArr)
+  {
+    int newSizeOfFlags = b->f->sizeArr * 2;
+    char **tempFlags = realloc(b->f->flags, newSizeOfFlags * sizeof(*b->f->flags));
+    if(!tempFlags) return -1;
 
+    b->f->flags = tempFlags;
+    b->s->sizeArr = newSizeOfFlags;
+  }
+
+  char *copyStr = malloc(strlen(str) + 1);
+  if(!copyStr) return -1;
+  memcpy(copyStr, str, strlen(str) + 1);
+
+  b->f->flags[b->f->numFlags++] = copyStr;
+
+  return 0;
+}
 
 /* Create source file definitions */
+int cbuildInitSources(Sources *s)
+{
+  s->sources = NULL;
+  s->sizeArr = 0;
+  s->numSources = 0;
+  return 0;
+}
+
+// LEGACY FUNCTION - Can be used to manually set flags;
 Sources *cbuildSources(Sources *s, const char **srcSource, int num)
 {
   s->sources = malloc(sizeof(char *) * num);
   if(s->sources == NULL) return NULL; 
   memcpy(s->sources, srcSource, num * sizeof(char *));
-  s->num = num;
+  s->numSources = num;
 
   printf("Sources: [");
   printf("%s",GREEN);
@@ -105,27 +181,44 @@ Sources *cbuildSources(Sources *s, const char **srcSource, int num)
   return s;
 }
 
+/*
+ * Add source files to the build object; Uses dynamic allocation.
+ */
+int cbuildAddSource(Build *b, const char *str)
+{
+  if(b->s->numSources >= b->s->sizeArr)
+  {
+    int newSizeOfSources = b->s->sizeArr * 2;
+    char **tempSources = realloc(b->s->sources, newSizeOfSources * sizeof(*b->s->sources));
+    if(!tempSources) return -1;
+
+    b->s->sources = tempSources;
+    b->s->sizeArr = newSizeOfSources;
+  }
+
+  char *copyStr = malloc(strlen(str) + 1);
+  if(!copyStr) return -1;
+  memcpy(copyStr, str, strlen(str) + 1);
+
+  b->s->sources[b->s->numSources++] = copyStr;
+
+  return 0;
+}
+
 /* Setup Compiler */
-Compiler *cbuildSetCompiler(Compiler *c, const char *name, int length)
+/* Extremely rough function for now */
+int cbuildSetCompiler(Build *b, const char *name)
 {
-  c->name = malloc(sizeof(char *) * length);
-  if(c->name == NULL) return NULL;
-  memcpy(c->name, name, length * sizeof(char *));
-
-  printf("Compiler definition: %s%s%s\n", GREEN, c->name, WHITE);
-  return c;
+  if(!b || !name) return -1;
+  if(!b->c->name)
+  {
+    cbuildLog(LOG_IMPORTANT, "Compiler NAME is not allocated, it will be allocated!\n"); 
+    b->c->name = malloc(strlen(name) + 1);
+    if(!b->c->name) cbuildLog(LOG_IMPORTANT, "ALLOCATION FAILED");
+  }
+  strcpy(b->c->name, name);
+  return 0;
 }
-
-/* Create build definition */
-Build cbuildCreateBuildDef(Compiler c, Sources s, Flags f)
-{
-  Build b;
-  b.c = &c;
-  b.s = &s;
-  b.f = &f;
-  return b;
-}
-
 /* Function for compiling build object 
  * 
  *
@@ -134,7 +227,7 @@ int Compile(Build *b)
 {
   char command[1024];
   char flagsStr[1024];
-  for(int i = 0;i < b->f->num;i++)
+  for(int i = 0;i < b->f->numFlags;i++)
   {
     strcat(flagsStr, b->f->flags[i]);
     strcat(flagsStr, " ");
@@ -143,7 +236,7 @@ int Compile(Build *b)
 
   //Source files 
   char srcFiles[1024] = "";
-  for(int i = 0;i < b->s->num;i++)
+  for(int i = 0;i < b->s->numSources;i++)
   {
     strcat(srcFiles, b->s->sources[i]);
     strcat(srcFiles, " ");
@@ -155,24 +248,6 @@ int Compile(Build *b)
 
   return system(command);
 }
-
-/*  Function for logging things to the terminal, *USE AFTER BUILDING!*
- *  See CBUILD_LOGTYPES [line ] for seeing the different logtypes 
- *  
- */
-void cbuildLog(CBUILD_LOGTYPES type, const char *str)
-{
-  switch (type)
-  {
-    case LOG_INFO:
-      printf("[%sLOG%s]: %s\n",GREEN, WHITE, str);
-      break;
-    case LOG_IMPORTANT:
-      printf("[%sLOG%s]: %s\n",RED ,WHITE ,str);
-      break;
-  }
-}
-
 
 
 #endif
