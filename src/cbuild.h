@@ -10,11 +10,6 @@
  */
 
 
-/*
- *
- * WARNING THIS VERSION SHOULD NOT BE USED. THERE ARE A COUPLE OF MEMORY RELATED THINGS TO BE FIXED!!
- * */
-
 
 #ifndef CBUILD_H
 #define CBUILD_H
@@ -209,16 +204,30 @@ int cbuildAddSource(Build *b, const char *str)
 /* Extremely rough function for now */
 int cbuildSetCompiler(Build *b, const char *name)
 {
-  if(!b || !name) return -1;
+  if(!b || !name || !b->c) return -1;
   if(!b->c->name)
   {
-    cbuildLog(LOG_IMPORTANT, "Compiler NAME is not allocated, it will be allocated!\n"); 
     b->c->name = malloc(strlen(name) + 1);
     if(!b->c->name) cbuildLog(LOG_IMPORTANT, "ALLOCATION FAILED");
   }
   strcpy(b->c->name, name);
   return 0;
 }
+
+
+int cbuildInitAll(Flags *f, Sources *s)
+{
+  cbuildInitSources(s);
+  cbuildInitFlags(f);
+}
+
+void cbuildAssignToBuild(Build *b, Flags *f, Sources *s)
+{
+  b->s = s;
+  b->f = f;
+}
+
+
 /* Function for compiling build object 
  * 
  *

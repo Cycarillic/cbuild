@@ -17,16 +17,15 @@ int main()
   Build b;
 
   Flags f;
-  cbuildInitFlags(&f);
-  b.f = &f;
-  cbuildAddFlags(&b, "-Wall");
-
   Sources s;
-  cbuildInitSources(&s); 
-  b.s = &s;
+  Compiler c;
+  
+  cbuildInitAll(&f,&s);
+  cbuildAssignToBuild(&b, &f, &s);
+  cbuildAddFlags(&b, "-Wall");
   cbuildAddSource(&b, "test/main.c");
 
-  Compiler c;
+
   c.name = NULL;
   b.c = &c;
   cbuildSetCompiler(&b, "gcc"); 
