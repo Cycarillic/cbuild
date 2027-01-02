@@ -207,8 +207,13 @@ int cbuildSetCompiler(Build *b, const char *name)
   if(!b || !name || !b->c) return -1;
   if(!b->c->name)
   {
+    cbuildLog(LOG_IMPORTANT, "Compiler name is not allocated, it will be allocated"0;
     b->c->name = malloc(strlen(name) + 1);
-    if(!b->c->name) cbuildLog(LOG_IMPORTANT, "ALLOCATION FAILED");
+    if(!b->c->name)
+    { 
+      cbuildLog(LOG_IMPORTANT, "ALLOCATION FAILED");
+      return -1;
+    }
   }
   strcpy(b->c->name, name);
   return 0;
@@ -235,7 +240,7 @@ void cbuildAssignToBuild(Build *b, Flags *f, Sources *s)
 int Compile(Build *b)
 {
   char command[1024];
-  char flagsStr[1024];
+  char flagsStr[1024] = "";
   for(int i = 0;i < b->f->numFlags;i++)
   {
     strcat(flagsStr, b->f->flags[i]);
